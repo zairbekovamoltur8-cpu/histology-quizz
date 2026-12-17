@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тест по гистологии</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f3f6fb;
+      color: #162032;
+      display: flex;
+      justify-content: center;
+    }
+    .box {
+      width: 100%;
+      max-width: 640px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #52607a;
+      margin-bottom: 16px;
+    }
+    .question {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 18px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .opt {
+      text-align: left;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 2px solid #d9e1ee;
+      border-radius: 12px;
+      background: #fff;
+      color: #162032;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .opt:hover:not(:disabled) {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .opt:disabled {
+      cursor: default;
+    }
+    .opt.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      font-weight: 600;
+    }
+    .opt.wrong {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+    .verdict {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      display: none;
+    }
+    .verdict.ok {
+      display: block;
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .verdict.bad {
+      display: block;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-next {
+      background: #2563eb;
+      color: #fff;
+      flex: 1;
+    }
+    .btn-reset {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <span id="counter">Вопрос 1 из 1</span>
+      <span id="score">Верно: 0</span>
+    </div>
+
+    <div id="question" class="question"></div>
+    <div id="options" class="options"></div>
+    <div id="verdict" class="verdict"></div>
+
+    <div class="controls">
+      <button id="resetBtn" class="btn btn-reset" type="button">Сначала</button>
+      <button id="nextBtn" class="btn btn-next" type="button">Следующий вопрос →</button>
+    </div>
+  </div>
+
+  <script>
+    // Вставьте сюда свои вопросы. Поле "correct" — индекс верного ответа (0, 1, 2, 3...)
+    const QUESTIONS = [
+      {
+        q: "Какая ткань образует эпидермис кожи?",
+        options: [
+          "Многослойный плоский ороговевающий эпителий",
+          "Однослойный столбчатый реснитчатый эпителий",
+          "Рыхлая волокнистая соединительная ткань",
+          "Гиалиновая хрящевая ткань"
+        ],
+        correct: 0
+      },
+      {
+        q: "Какая клетка является основной в гиалиновом хряще?",
+        options: [
+          "Остеоцит",
+          "Хондроцит",
+          "Фибробласт",
+          "Адипоцит"
+        ],
+        correct: 1
+      }
+    ];
+
+    let index = 0;
+    let score = 0;
+    let answered = false;
+
+    const counterEl = document.getElementById("counter");
+    const scoreEl = document.getElementById("score");
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const verdictEl = document.getElementById("verdict");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function renderQuestion() {
+      answered = false;
+      verdictEl.className = "verdict";
+      verdictEl.textContent = "";
+
+      if (!QUESTIONS.length) {
+        questionEl.textContent = "Нет вопросов в списке.";
+        optionsEl.innerHTML = "";
+        return;
+      }
+
+      const item = QUESTIONS[index];
+      counterEl.textContent = `Вопрос ${index + 1} из ${QUESTIONS.length}`;
+      scoreEl.textContent = `Верно: ${score}`;
+      questionEl.textContent = item.q;
+      optionsEl.innerHTML = "";
+
+      item.options.forEach((text, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt";
+        btn.textContent = text;
+        btn.addEventListener("click", () => selectAnswer(i, btn));
+        optionsEl.appendChild(btn);
+      });
+
+      nextBtn.textContent = index === QUESTIONS.length - 1 ? "Начать заново" : "Следующий вопрос →";
+    }
+
+    function selectAnswer(chosenIndex, chosenBtn) {
+      if (answered) return;
+      answered = true;
+
+      const item = QUESTIONS[index];
+      const allButtons = optionsEl.querySelectorAll(".opt");
+
+      allButtons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === item.correct) {
+          btn.classList.add("correct");
+        }
+      });
+
+      if (chosenIndex === item.correct) {
+        score++;
+        scoreEl.textContent = `Верно: ${score}`;
+        verdictEl.className = "verdict ok";
+        verdictEl.textContent = "Верно!";
+      } else {
+        chosenBtn.classList.add("wrong");
+        verdictEl.className = "verdict bad";
+        verdictEl.textContent = `Неверно. Правильный ответ: ${item.options[item.correct]}`;
+      }
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (index < QUESTIONS.length - 1) {
+        index++;
+      } else {
+        index = 0;
+        score = 0;
+      }
+      renderQuestion();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      index = 0;
+      score = 0;
+      renderQuestion();
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
